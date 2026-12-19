@@ -1,0 +1,95 @@
+{
+ "nbformat": 4,
+ "nbformat_minor": 4,
+ "metadata": {
+  "kernelspec": {
+   "name": "python3",
+   "display_name": "Python 3",
+   "language": "python"
+  }
+ },
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 3. Təhlil və sadə qayda\n",
+    "\n",
+    "Toğrul Ömərov İTL26"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "metadata": {},
+   "source": [
+    "import pandas as pd\n",
+    "\n",
+    "df = pd.read_csv(\"temiz.csv\")\n",
+    "\n",
+    "def gelir_sinfi(g):\n",
+    "    if g < 1000:\n",
+    "        return \"Aşağı\"\n",
+    "    if g < 1500:\n",
+    "        return \"Orta\"\n",
+    "    return \"Yüksək\"\n",
+    "\n",
+    "def model(gelir, kredit_il):\n",
+    "    return int(gelir >= 1300 and kredit_il >= 3)\n",
+    "\n",
+    "def dogruluq(real, pred):\n",
+    "    assert len(real) == len(pred) > 0\n",
+    "    duz = 0\n",
+    "    for r, p in zip(real, pred):\n",
+    "        if r == p:\n",
+    "            duz += 1\n",
+    "    return duz / len(real)\n",
+    "\n",
+    "df[\"sinif\"] = df.gelir.map(gelir_sinfi)\n",
+    "df[\"qayda\"] = [model(g, k) for g, k in zip(df.gelir, df.kredit_tarixi_il)]\n",
+    "cins = df.groupby(\"cins\").tesdiq.mean()\n",
+    "yas = df.groupby(\"yas_qrupu\").tesdiq.mean()\n",
+    "sinif = df.groupby([\"sinif\", \"cins\"]).tesdiq.mean().unstack().loc[[\"Aşağı\",\"Orta\",\"Yüksək\"]]\n",
+    "ferq = sinif[\"Kişi\"] - sinif[\"Qadın\"]\n",
+    "print(\"Təsdiq faizləri\")\n",
+    "for cedvel in [cins, yas, sinif]:\n",
+    "    print((cedvel * 100).round(2))\n",
+    "print(\"Kişi − qadın, faiz bəndi\", (ferq * 100).round(2))\n",
+    "for ad, q in [(\"Ümumi\", df), *df.groupby(\"cins\")]:\n",
+    "    print(f\"{ad} ({len(q)}) | keçmiş {q.tesdiq.mean():.2%} | qayda {q.qayda.mean():.2%} | doğruluq {dogruluq(q.tesdiq,q.qayda):.2%}\")\n",
+    "df.to_csv(\"tehlil.csv\", index=False, encoding=\"utf-8-sig\")"
+   ],
+   "execution_count": 1,
+   "outputs": [
+    {
+     "output_type": "stream",
+     "name": "stdout",
+     "text": [
+      "Təsdiq faizləri\n",
+      "cins\n",
+      "Kişi     64.52\n",
+      "Qadın    28.45\n",
+      "Name: tesdiq, dtype: float64\n",
+      "yas_qrupu\n",
+      "18-30    53.76\n",
+      "31-45    44.44\n",
+      "46+      40.35\n",
+      "Name: tesdiq, dtype: float64\n",
+      "cins     Kişi  Qadın\n",
+      "sinif               \n",
+      "Aşağı   28.00   5.00\n",
+      "Orta    60.00  13.73\n",
+      "Yüksək  87.76  55.56\n",
+      "Kişi − qadın, faiz bəndi sinif\n",
+      "Aşağı     23.00\n",
+      "Orta      46.27\n",
+      "Yüksək    32.20\n",
+      "dtype: float64\n",
+      "Ümumi (240) | keçmiş 47.08% | qayda 37.08% | doğruluq 72.50%\n",
+      "Kişi (124) | keçmiş 64.52% | qayda 36.29% | doğruluq 65.32%\n",
+      "Qadın (116) | keçmiş 28.45% | qayda 37.93% | doğruluq 80.17%\n"
+     ]
+    }
+   ]
+  }
+ ]
+}
